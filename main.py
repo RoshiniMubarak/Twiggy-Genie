@@ -106,5 +106,7 @@ def eval_token(p: Profile):
 @app.get("/health")
 def health():
     return {"ok": True}
+import genie
+app.include_router(genie.router)
 
 app.mount("/", mcp.streamable_http_app())  # keep last; serves /mcp

@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie</title>
+<style>
+ body{font-family:sans-serif;max-width:900px;margin:auto;padding:12px}
+ main{display:flex;gap:12px;flex-wrap:wrap}
+ section{flex:2;min-width:280px} aside{flex:1;min-width:200px}
+ pre{white-space:pre-wrap;font-family:inherit} .tool{color:#777;font-size:12px}
+ input{width:100%;padding:8px;margin:4px 0;box-sizing:border-box}
+</style>
+<h2>Twiggy Genie</h2>
+<input id="token" type="password" placeholder="Paste your token">
+<main>
+ <section><div id="log"></div>
+  <form id="f"><input id="text" placeholder="Order something spicy under 300"></form></section>
+ <aside><h3>Cart</h3><pre id="cart">Empty</pre></aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function add(text, cls) {
+  const p = document.createElement("pre");
+  p.textContent = text; p.className = cls || ""; $("log").append(p);
+}
+function show(line) {
+  const e = JSON.parse(line);
+  if (e.type === "cart")
+    $("cart").textContent = e.cart.items.map(i => `${i.qty} x ${i.name}`).join("\n")
+      + `\nTotal ₹${e.cart.total}`;
+  else add(e.type === "tool" ? "🔧 " + e.text : "Genie: " + e.text, e.type);
+}
+$("f").onsubmit = async ev => {
+  ev.preventDefault();
+  const text = $("text").value; $("text").value = ""; add("You: " + text);
+  const res = await fetch("/chat", {method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({token: $("token").value.trim(), text})});
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  while (true) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, {stream: true});
+    const lines = buf.split("\n"); buf = lines.pop();
+    lines.forEach(show);
+  }
+};
+</script>
