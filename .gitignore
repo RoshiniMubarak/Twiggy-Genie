@@ -1,3 +1,1 @@
 .env
-DATABASE_URL=postgresql://neondb_owner:npg_aYIGV87JOAfr@ep-proud-king-biddip8b-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
-HOST=localhost:8000
