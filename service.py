@@ -140,3 +140,25 @@ def cancel(uid, order_id):
     with connect() as c:
         c.execute("update orders set cancelled_at=now() where id=%s and user_id=%s", (order_id, uid))
     return {"order_id": order_id, "status": "CANCELLED"}
+
+def search_dishes(uid, query, max_price, min_spice, max_eta):
+    words = (query or "").lower().split()
+    with connect() as c:
+        u = _user(c, uid)
+        rows = c.execute("""select d.*, r.name as restaurant, r.lat, r.lng
+            from dishes d join restaurants r on r.id=d.restaurant_id
+            where r.city=%s and r.is_open order by d.rating desc""", (u["city"],)).fetchall()
+        out = []
+        for d in rows:
+            eta = _eta(u, d, d["prep_minutes"])
+            if violation(d, u) or not all(w in d["name"].lower() for w in words):
+                continue
+            if (max_price and d["price"] > max_price) or (min_spice and d["spice_level"] < min_spice):
+                continue
+            if max_eta and eta > max_eta:
+                continue
+            out.append({"id": d["id"], "name": d["name"], "restaurant": d["restaurant"],
+                        "price": d["price"], "spice_level": d["spice_level"], "eta_minutes": eta})
+            if len(out) == 10:
+                break
+        return out

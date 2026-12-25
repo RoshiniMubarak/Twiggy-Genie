@@ -22,7 +22,7 @@ def uid(ctx: Context) -> int:
     return ctx.request_context.request.state.user_id
 
 @mcp.tool()
-def search_restaurants(ctx: Context, cuisine: str | None = None, veg_only: bool = False,
+def search_restaurants(ctx: Context, cuisine: str | None = None, veg_only: bool | None = False,
         max_price: int | None = None, min_rating: float | None = None,
         max_eta: int | None = None) -> list[dict]:
     """Find open restaurants in the user's city."""
@@ -34,9 +34,9 @@ def get_menu(ctx: Context, restaurant_id: str) -> list[dict]:
     return service.menu(uid(ctx), restaurant_id)
 
 @mcp.tool()
-def add_to_cart(ctx: Context, dish_id: str, qty: int = 1) -> dict:
+def add_to_cart(ctx: Context, dish_id: str, qty: int | None = 1) -> dict:
     """Set a dish's quantity; 0 removes it."""
-    return service.set_item(uid(ctx), dish_id, qty)
+    return service.set_item(uid(ctx), dish_id, 1 if qty is None else qty)
 
 @mcp.tool()
 def view_cart(ctx: Context) -> dict:
@@ -63,7 +63,11 @@ def track_order(ctx: Context, order_id: int) -> dict:
 def cancel_order(ctx: Context, order_id: int) -> dict:
     """Cancel an order if it is still allowed."""
     return service.cancel(uid(ctx), order_id)
-
+@mcp.tool()
+def search_dishes(ctx: Context, query: str | None = None, max_price: int | None = None,
+        min_spice: int | None = None, max_eta: int | None = None) -> list[dict]:
+    """Find safe dishes by name, price, spice and delivery time."""
+    return service.search_dishes(uid(ctx), query, max_price, min_spice, max_eta)
 @contextlib.asynccontextmanager
 async def lifespan(app):
     async with mcp.session_manager.run():

@@ -20,7 +20,8 @@ STATE = {}
 YES = {"yes", "y", "yes please", "confirm", "haan"}
 
 PROMPT = """You are Genie, a food ordering assistant. Never invent dishes, prices or ids.
-For a new request, call search_restaurants, then get_menu, then add_to_cart.
+To find a dish, call search_dishes once, then add_to_cart. Don't open menus one by one.
+If nothing matches, say so and suggest the closest options.
 If the cart holds items the user no longer wants, remove them with qty 0 first.
 If the request is ambiguous, ask ONE clarifying question. 'Spicy' means spice_level 3 or more.
 Respect the user's budget and delivery time. When the cart is ready, call preview_order.
@@ -162,6 +163,7 @@ async def run(msg: Msg):
                 + "\nCurrent cart: "
                 + (await call("view_cart", {}))[1]
             )
+            system += "\nLast menu shown: " + state.get("menu", "none")
 
             user = {
                 "role": "user",
@@ -252,7 +254,9 @@ async def run(msg: Msg):
                             "id,name,price,spice_level,eta "
                             + json.dumps(rows, separators=(",", ":"))
                         )
-
+                        state["menu"] = out
+                    if name == "search_dishes" and not failed:
+                        state["menu"] = out
                     if name == "add_to_cart" and not failed:
                         changed = True
                         preview = None
