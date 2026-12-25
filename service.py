@@ -142,7 +142,11 @@ def cancel(uid, order_id):
     return {"order_id": order_id, "status": "CANCELLED"}
 
 def search_dishes(uid, query, max_price, min_spice, max_eta):
+    sweets = ("rasmalai", "gulab jamun", "custard", "kheer", "halwa", "ice cream",
+              "brownie", "kulfi", "jalebi", "rasgulla", "payasam", "cake")
     words = (query or "").lower().split()
+    wants_sweet = any(w in ("sweet", "sweets", "dessert", "desserts") for w in words)
+    words = [w for w in words if w not in ("sweet", "sweets", "dessert", "desserts")]
     with connect() as c:
         u = _user(c, uid)
         rows = c.execute("""select d.*, r.name as restaurant, r.lat, r.lng
@@ -150,15 +154,19 @@ def search_dishes(uid, query, max_price, min_spice, max_eta):
             where r.city=%s and r.is_open order by d.rating desc""", (u["city"],)).fetchall()
         out = []
         for d in rows:
+            name = d["name"].lower()
             eta = _eta(u, d, d["prep_minutes"])
-            if violation(d, u) or not all(w in d["name"].lower() for w in words):
+            if violation(d, u) or not all(w in name for w in words):
+                continue
+            if wants_sweet and not any(s in name for s in sweets):
                 continue
             if (max_price and d["price"] > max_price) or (min_spice and d["spice_level"] < min_spice):
                 continue
             if max_eta and eta > max_eta:
                 continue
             out.append({"id": d["id"], "name": d["name"], "restaurant": d["restaurant"],
-                        "price": d["price"], "spice_level": d["spice_level"], "eta_minutes": eta})
+                        "restaurant_id": d["restaurant_id"], "price": d["price"],
+                        "spice_level": d["spice_level"], "eta_minutes": eta})
             if len(out) == 10:
                 break
         return out
