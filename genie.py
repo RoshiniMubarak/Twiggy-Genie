@@ -199,7 +199,8 @@ async def run(msg: Msg):
                     tools=tools,
                     messages=messages
                 )
-
+                yield {"type": "usage", "in": res.usage.prompt_tokens,
+                       "out": res.usage.completion_tokens}
                 m = res.choices[0].message
 
                 if not m.tool_calls:

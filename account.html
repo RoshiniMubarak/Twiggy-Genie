@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Twiggy Genie account</title>
+<style>body{font-family:sans-serif;max-width:360px;margin:auto}
+input,select,button{width:100%;padding:8px;margin:4px 0;box-sizing:border-box}</style>
+<h2>Sign up or log in</h2>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password (8+ characters)">
+<button onclick="go('login')">Log in</button>
+<h3>New user? Fill these too</h3>
+<input id="address" placeholder="Address">
+<select id="city"><option>Bengaluru<option>Mumbai<option>Delhi<option>Hyderabad<option>Chennai<option>Pune</select>
+<select id="diet"><option>veg<option>jain<option>eggetarian<option>nonveg</select>
+<input id="allergens" placeholder="Allergens, e.g. peanut, dairy">
+<input id="budget" type="number" value="500">
+<button onclick="go('signup')">Sign up</button>
+<p id="msg"></p>
+<script>
+const v = id => document.getElementById(id).value.trim();
+async function go(kind) {
+  const body = {email: v("email"), password: v("password"), address: v("address"),
+    city: v("city"), diet: v("diet"), budget: Number(v("budget")),
+    allergens: v("allergens").split(",").map(a => a.trim()).filter(Boolean)};
+  const res = await fetch("/api/" + kind, {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("msg").textContent =
+      typeof data.detail === "string" ? data.detail : "Check the fields and try again.";
+    return;
+  }
+  sessionStorage.setItem("token", data.token);
+  location.href = "/";
+}
+</script>

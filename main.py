@@ -112,5 +112,7 @@ def health():
     return {"ok": True}
 import genie
 app.include_router(genie.router)
+import accounts
+app.include_router(accounts.router)
 
 app.mount("/", mcp.streamable_http_app())  # keep last; serves /mcp
